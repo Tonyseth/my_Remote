@@ -1,0 +1,29 @@
+name: Windows VDD validation
+on:
+  push:
+    branches: [codex/build-vdd-0221]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    env:
+      MY_REMOTE_GITHUB_REPO: L1ear/my_Remote
+      RELEASE_VERSION: 0.22.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: arduino/setup-protoc@v3
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --release --locked -p my-remote-media --lib win_vdd::reload
+      - run: cargo build --release --locked -p my-remote-app --features embedded-easytier
+      - run: Get-FileHash target/release/my-remote-app.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-vdd
+          retention-days: 1
+          path: target/release/my-remote-app.exe
+          if-no-files-found: error
